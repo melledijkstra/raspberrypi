@@ -1,0 +1,46 @@
+# ==============================================================================
+# Secrets & Environment Configuration
+# ==============================================================================
+.env
+.env.*
+!.env.example
+
+# rclone credentials & OAuth tokens
+rclone.conf
+*.rclone.conf
+
+# SSH keys, TLS certs, and age private keys
+id_rsa*
+id_ed25519*
+*.pem
+*.key
+*.agekey
+keys.txt
+
+# Personalized cloud-init files (only *.example templates are tracked)
+cloud-init/user-data
+cloud-init/network-config
+cloud-init/meta-data
+
+# ==============================================================================
+# Runtime Data & Backups
+# ==============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+backups/
+*.log
+
+# ==============================================================================
+# Editor & OS Artifacts
+# ==============================================================================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
