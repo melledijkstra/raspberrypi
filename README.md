@@ -30,6 +30,19 @@ An idempotent, lightweight, GitHub-ready infrastructure repository for provision
 
 ## Quick Start
 
-1. Copy `.env.example` to `.env` and fill in your values.
-2. Flash 64-bit Raspberry Pi OS Lite with `cloud-init/user-data` (see Milestone 1 instructions).
-3. Run `./setup.sh` on the Pi (or let `cloud-init` run it automatically on first boot).
+### 1. Flash & Prepare the microSD Card (from your workstation)
+1. Flash **Raspberry Pi OS Lite (64-bit)** to your microSD card using Raspberry Pi Imager (skip OS customisation if using Ethernet; only configure Wi-Fi if wireless).
+2. Re-insert the SD card so `bootfs` mounts, then run the helper script:
+   ```bash
+   ./scripts/prepare-sd.sh
+   ```
+   This automatically reads your SSH public key, renders the gitignored `cloud-init/user-data`, copies it to `bootfs`, creates the `bootfs/ssh` trigger file, and runs `sync`.
+3. Eject the SD card, insert it into the Pi 3B, power on, and wait ~2 minutes.
+
+### 2. Connect & Verify
+```bash
+ssh melle@raspberrypi.local 'cloud-init status --wait && uname -m && free -h && zramctl'
+```
+
+### 3. Run or Re-run Setup
+`cloud-init` clones this repo and runs `./setup.sh` automatically on first boot. You can also re-run `./setup.sh` anytime safely — every module is idempotent.

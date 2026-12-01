@@ -1,0 +1,72 @@
+#cloud-config
+# ==============================================================================
+# Raspberry Pi 3B — Zero-Touch First-Boot Configuration (cloud-init)
+# ==============================================================================
+# Usage:
+#   1. Copy this file to `cloud-init/user-data` (gitignored):
+#        cp cloud-init/user-data.example cloud-init/user-data
+#   2. Replace YOUR_SSH_PUBLIC_KEY below with the output of:
+#        cat ~/.ssh/id_ed25519.pub
+#   3. After flashing 64-bit Raspberry Pi OS Lite to your microSD card,
+#      copy `cloud-init/user-data` onto the `bootfs` partition as `user-data`
+#      (e.g. /media/$USER/bootfs/user-data).
+# ==============================================================================
+
+hostname: raspberrypi
+manage_etc_hosts: true
+timezone: Europe/Amsterdam
+
+# Disable SSH password authentication (key-based login only)
+ssh_pwauth: false
+
+users:
+  - name: melle
+    gecos: Melle
+    groups: [adm, dialout, cdrom, sudo, audio, video, plugdev, users, input, render, netdev, gpio, i2c, spi]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - YOUR_SSH_PUBLIC_KEY
+
+# Update apt package index, but defer full upgrade until after zram is active
+package_update: true
+package_upgrade: false
+
+# Minimal bootstrap packages needed for networking, mDNS, zram, and repo cloning
+packages:
+  - avahi-daemon
+  - ca-certificates
+  - curl
+  - git
+  - zram-tools
+
+# Configure zram compressed RAM swap immediately on first boot
+write_files:
+  - path: /etc/default/zramswap
+    owner: root:root
+    permissions: "0644"
+    content: |
+      # Managed by cloud-init / raspberrypi setup repo
+      ALGO=zstd
+      PERCENT=50
+      PRIORITY=100
+
+runcmd:
+  # 0. Ensure SSH server is enabled and started (disabled by default on Raspberry Pi OS)
+  - [systemctl, enable, --now, ssh]
+
+  # 1. Turn off microSD swapfile (if present) and activate compressed RAM swap first
+  - [sh, -c, "systemctl disable --now dphys-swapfile 2>/dev/null || true"]
+  - [systemctl, enable, --now, zramswap]
+
+  # 2. Ensure mDNS (raspberrypi.local) is running
+  - [systemctl, enable, --now, avahi-daemon]
+
+  # 3. Clone this infrastructure repo as user `melle` (HTTPS so no GitHub SSH key is needed on first boot)
+  - [sh, -c, "if [ ! -d /home/melle/raspberrypi/.git ]; then sudo -u melle git clone https://github.com/melledijkstra/raspberrypi.git /home/melle/raspberrypi; fi"]
+
+  # 4. Run the idempotent setup orchestrator if it exists in the repo
+  - [sh, -c, "if [ -x /home/melle/raspberrypi/setup.sh ]; then cd /home/melle/raspberrypi && ./setup.sh; fi"]
+
+final_message: "Raspberry Pi 3B cloud-init bootstrap complete after $UPTIME seconds."
