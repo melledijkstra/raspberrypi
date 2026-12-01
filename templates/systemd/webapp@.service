@@ -1,0 +1,51 @@
+# Managed by raspberrypi setup repo (scripts/05-web-templates.sh)
+# ==============================================================================
+# Reusable Parameterized Systemd Unit Template for Web Applications
+# ==============================================================================
+# Deploy any app (Node, Python, Go, Rust, etc.) under:
+#   /srv/apps/<app-name>/
+#     ├── start.sh    (executable; use `exec ...` so systemd tracks the real PID)
+#     ├── .env        (optional; loaded automatically if present)
+#     └── app.sqlite3 (optional; backed up weekly to Google Drive automatically)
+#
+# Enable & start:
+#   sudo systemctl enable --now webapp@<app-name>.service
+# View logs:
+#   journalctl -u webapp@<app-name>.service -f
+# ==============================================================================
+
+[Unit]
+Description=Web Application (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__PI_USER__
+Group=__PI_USER__
+WorkingDirectory=__APPS_DIR__/%i
+EnvironmentFile=-__APPS_DIR__/%i/.env
+ExecStart=__APPS_DIR__/%i/start.sh
+
+# Resilience
+Restart=on-failure
+RestartSec=5
+
+# Memory discipline for 1 GB RAM Pi 3B (prevents one app from OOM-killing the Pi)
+MemoryHigh=256M
+MemoryMax=384M
+
+# Lightweight systemd sandboxing (zero extra RAM overhead)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=__APPS_DIR__/%i
+
+# Send stdout/stderr to systemd journald (auto-rotated)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=webapp-%i
+
+[Install]
+WantedBy=multi-user.target

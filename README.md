@@ -45,4 +45,22 @@ ssh melle@raspberrypi.local 'cloud-init status --wait && uname -m && free -h && 
 ```
 
 ### 3. Run or Re-run Setup
-`cloud-init` clones this repo and runs `./setup.sh` automatically on first boot. You can also re-run `./setup.sh` anytime safely — every module is idempotent.
+`cloud-init` clones this repo and runs `./setup.sh` automatically on first boot. You can also re-run `./setup.sh` anytime safely — every module is idempotent:
+```bash
+sudo ./setup.sh
+```
+
+## Deploying a Web App (`webapp@.service`)
+
+Place your app in `/srv/apps/<name>/` with an executable `start.sh` (using `exec` so `systemd` tracks the server process directly) and an optional `.env`:
+```bash
+sudo systemctl enable --now webapp@<name>.service
+journalctl -u webapp@<name>.service -f
+```
+Each instance is automatically sandboxed (`ProtectSystem=strict`, `NoNewPrivileges=true`) and memory-capped (`MemoryHigh=256M`, `MemoryMax=384M`) to protect the 1 GB RAM Pi 3B.
+
+## Weekly SQLite Backups
+
+Any `*.db`, `*.sqlite`, or `*.sqlite3` file under `/srv/apps` is snapshotted safely using `sqlite3 .backup`, gzipped, and uploaded to Google Drive every Sunday at 03:00 AM via `/etc/cron.d/rpi-sqlite-backup`.
+- Test manually: `rpi-sqlite-backup --dry-run`
+- View logs: `journalctl -t rpi-sqlite-backup`
