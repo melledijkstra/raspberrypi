@@ -2,7 +2,7 @@
 # ==============================================================================
 # Milestone 8: Tailscale VPN & App Serving (Remote Access without Port Forwarding)
 # ==============================================================================
-# Installs Tailscale from the official Debian apt repository, enables
+# Installs Tailscale via the official installer (idempotently), enables
 # tailscaled.service, grants PI_USER operator permissions (so `tailscale serve`
 # works without sudo), and optionally authenticates using TAILSCALE_AUTHKEY
 # from the gitignored .env file.
@@ -23,39 +23,19 @@ TAILSCALE_EXTRA_ARGS="${TAILSCALE_EXTRA_ARGS:-}"
 
 log_info "=== [07-tailscale] Configuring Tailscale remote access ==="
 
-# 1. Ensure prerequisites for apt HTTPS repo
-ensure_pkgs ca-certificates curl gnupg
+# 1. Ensure prerequisites for the official installer
+ensure_pkgs ca-certificates curl
 
-# 2. Detect Debian/Raspberry Pi OS codename (e.g. bookworm, trixie)
-# shellcheck source=/dev/null
-CODENAME="$(. /etc/os-release && printf '%s' "${VERSION_CODENAME:-bookworm}")"
-KEYRING="/usr/share/keyrings/tailscale-archive-keyring.gpg"
-REPO_LIST="/etc/apt/sources.list.d/tailscale.list"
-
-install -d -m 0755 /usr/share/keyrings
-
-if [[ ! -s "${KEYRING}" ]]; then
-  log_info "Adding Tailscale GPG key (${CODENAME})..."
-  curl -fsSL "https://pkgs.tailscale.com/stable/debian/${CODENAME}.noarmor.gpg" -o "${KEYRING}"
-  chmod 0644 "${KEYRING}"
-  log_ok "Installed ${KEYRING}"
+# 2. Install Tailscale via official installer if not already present
+if command -v tailscale >/dev/null 2>&1; then
+  log_ok "Tailscale already installed ($(tailscale version | head -n 1))"
 else
-  log_ok "Tailscale GPG key already present: ${KEYRING}"
+  log_info "Installing Tailscale via official installer..."
+  curl -fsSL https://tailscale.com/install.sh | sh
+  log_ok "Installed Tailscale ($(tailscale version | head -n 1))"
 fi
 
-tmp_repo="$(mktemp)"
-trap 'rm -f "${tmp_repo}"' EXIT
-curl -fsSL "https://pkgs.tailscale.com/stable/debian/${CODENAME}.tailscale-keyring.list" -o "${tmp_repo}"
-
-if install_if_changed "${tmp_repo}" "${REPO_LIST}" 0644; then
-  # Force apt-get update before installing tailscale from the newly added repo
-  _APT_UPDATED=0
-fi
-
-# 3. Install Tailscale package
-ensure_pkgs tailscale
-
-# 4. Enable and start tailscaled.service
+# 3. Enable and start tailscaled.service
 if ! systemctl is-enabled --quiet tailscaled 2>/dev/null || ! systemctl is-active --quiet tailscaled 2>/dev/null; then
   log_info "Enabling and starting tailscaled.service..."
   systemctl enable --now tailscaled
@@ -64,12 +44,12 @@ else
   log_ok "tailscaled.service already enabled and active"
 fi
 
-# 5. Grant PI_USER operator permissions so `tailscale status` & `tailscale serve`
+# 4. Grant PI_USER operator permissions so `tailscale status` & `tailscale serve`
 #    can be run without sudo
 tailscale set --operator="${PI_USER}"
 log_ok "Set Tailscale operator to ${PI_USER}"
 
-# 6. Check authentication state and connect if TAILSCALE_AUTHKEY is provided
+# 5. Check authentication state and connect if TAILSCALE_AUTHKEY is provided
 backend_state="$(
   tailscale status --json 2>/dev/null \
     | sed -n 's/.*"BackendState"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
