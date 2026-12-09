@@ -18,8 +18,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 require_root
 load_env
 
-PI_USER="${PI_USER:-melle}"
-PI_HOME="$(getent passwd "${PI_USER}" | cut -d: -f6)"
 AGY_BIN="${PI_HOME}/.local/bin/agy"
 FORCE_UPGRADE=0
 

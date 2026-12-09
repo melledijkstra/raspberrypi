@@ -1,0 +1,31 @@
+name: Shell Lint & Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bash syntax (bash -n)
+        run: |
+          bash -n setup.sh scripts/*.sh scripts/lib/*.sh templates/sqlite-backup.sh
+
+      - name: Verify executable permissions
+        run: |
+          failed=0
+          for f in setup.sh scripts/[0-9][0-9]-*.sh scripts/prepare-sd.sh; do
+            if [[ ! -x "$f" ]]; then
+              echo "::error file=$f::Script must be executable (run chmod +x $f)"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck -x -P SCRIPTDIR setup.sh scripts/*.sh scripts/lib/*.sh templates/sqlite-backup.sh

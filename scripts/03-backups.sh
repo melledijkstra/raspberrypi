@@ -17,10 +17,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 require_root
 load_env
 
-PI_USER="${PI_USER:-melle}"
-PI_HOME="$(getent passwd "${PI_USER}" | cut -d: -f6)"
-PI_HOME="${PI_HOME:-/home/${PI_USER}}"
-DB_SEARCH_DIR="${DB_SEARCH_DIR:-${PI_HOME}/data}"
 RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive}"
 RCLONE_DEST_DIR="${RCLONE_DEST_DIR:-raspberrypi-backups/sqlite}"
 BACKUP_STAGING_DIR="${BACKUP_STAGING_DIR:-/var/backups/sqlite}"
