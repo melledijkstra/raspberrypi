@@ -38,11 +38,19 @@ load_env() {
   local env_file="${REPO_ROOT}/.env"
   if [[ -f "${env_file}" ]]; then
     log_info "Loading environment overrides from ${env_file}"
-    # shellcheck disable=SC1090
     set -a
+    # shellcheck disable=SC1090
     source "${env_file}"
     set +a
   fi
+
+  # Shared defaults (overridable via .env or environment)
+  PI_USER="${PI_USER:-melle}"
+  PI_HOME="${PI_HOME:-$(getent passwd "${PI_USER}" 2>/dev/null | cut -d: -f6 || true)}"
+  PI_HOME="${PI_HOME:-/home/${PI_USER}}"
+  APPS_DIR="${APPS_DIR:-${PI_HOME}/projects}"
+  DB_SEARCH_DIR="${DB_SEARCH_DIR:-${PI_HOME}/data}"
+  export PI_USER PI_HOME APPS_DIR DB_SEARCH_DIR
 }
 
 # --- Idempotent Package Management --------------------------------------------

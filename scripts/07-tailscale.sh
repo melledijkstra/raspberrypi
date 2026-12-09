@@ -16,7 +16,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 require_root
 load_env
 
-PI_USER="${PI_USER:-melle}"
 TAILSCALE_SSH="${TAILSCALE_SSH:-0}"
 TAILSCALE_AUTHKEY="${TAILSCALE_AUTHKEY:-}"
 TAILSCALE_EXTRA_ARGS="${TAILSCALE_EXTRA_ARGS:-}"

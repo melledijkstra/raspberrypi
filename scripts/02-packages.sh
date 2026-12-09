@@ -14,12 +14,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 require_root
 load_env
 
-PI_USER="${PI_USER:-melle}"
-PI_HOME="$(getent passwd "${PI_USER}" | cut -d: -f6)"
-PI_HOME="${PI_HOME:-/home/${PI_USER}}"
-APPS_DIR="${APPS_DIR:-${PI_HOME}/projects}"
-DB_SEARCH_DIR="${DB_SEARCH_DIR:-${PI_HOME}/data}"
-
 log_info "=== [02-packages] Installing core packages & preparing directories ==="
 
 # 1. Install lean core packages (--no-install-recommends via ensure_pkgs)
