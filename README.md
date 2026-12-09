@@ -24,7 +24,8 @@ An idempotent, lightweight, GitHub-ready infrastructure repository for provision
 │   ├── 03-backups.sh          # Weekly SQLite -> Google Drive cron backups
 │   ├── 04-antigravity.sh      # Antigravity CLI installation
 │   ├── 05-web-templates.sh    # Reusable systemd service templates
-│   └── 06-node.sh             # Node.js LTS, Corepack/pnpm, and native build tools
+│   ├── 06-node.sh             # Node.js LTS, Corepack/pnpm, and native build tools
+│   └── 07-tailscale.sh        # Tailscale VPN & HTTPS app serving (`tailscale serve`)
 ├── templates/                 # Config files and systemd unit templates
 └── setup.sh                   # Main idempotent orchestrator
 ```
@@ -65,3 +66,23 @@ Each instance is automatically sandboxed (`ProtectSystem=strict`, `ProtectHome=r
 Any `*.db`, `*.sqlite`, or `*.sqlite3` file under `~/data` is snapshotted safely using `sqlite3 .backup`, gzipped, and uploaded to Google Drive every Sunday at 03:00 AM via `/etc/cron.d/rpi-sqlite-backup`.
 - Test manually: `rpi-sqlite-backup --dry-run`
 - View logs: `journalctl -t rpi-sqlite-backup`
+
+## Remote Access & Serving Apps with Tailscale
+
+`scripts/07-tailscale.sh` installs Tailscale and sets `PI_USER` as operator so you can manage `tailscale serve` without `sudo`.
+
+1. **Authenticate once** (or set `TAILSCALE_AUTHKEY` in your gitignored `.env` before running `setup.sh`):
+   ```bash
+   sudo tailscale up --operator=melle
+   ```
+   Then disable **key expiry** for this node in the Tailscale Admin Console so it remains reachable indefinitely.
+
+2. **Serve local web apps over HTTPS to your tailnet** (requires MagicDNS + HTTPS enabled in the Tailscale Admin Console; zero extra Nginx/Caddy RAM overhead):
+   ```bash
+   # Expose an app running on localhost:3000 (e.g. odysea-server)
+   tailscale serve --bg --https=3000 http://127.0.0.1:3000
+
+   # Check active routes or reset
+   tailscale serve status
+   tailscale serve reset
+   ```
