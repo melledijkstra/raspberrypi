@@ -3,10 +3,12 @@
 # Reusable Parameterized Systemd Unit Template for Web Applications
 # ==============================================================================
 # Deploy any app (Node, Python, Go, Rust, etc.) under:
-#   /srv/apps/<app-name>/
+#   ~/projects/<app-name>/
 #     ├── start.sh    (executable; use `exec ...` so systemd tracks the real PID)
-#     ├── .env        (optional; loaded automatically if present)
-#     └── app.sqlite3 (optional; backed up weekly to Google Drive automatically)
+#     └── .env        (optional; loaded automatically if present)
+#
+# Store SQLite databases under `$DATA_DIR` (defaults to ~/data/<app-name>/),
+# which is automatically backed up weekly to Google Drive.
 #
 # Enable & start:
 #   sudo systemctl enable --now webapp@<app-name>.service
@@ -24,6 +26,7 @@ Type=simple
 User=__PI_USER__
 Group=__PI_USER__
 WorkingDirectory=__APPS_DIR__/%i
+Environment=DATA_DIR=__DATA_DIR__/%i
 EnvironmentFile=-__APPS_DIR__/%i/.env
 ExecStart=__APPS_DIR__/%i/start.sh
 
@@ -40,7 +43,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=__APPS_DIR__/%i
+ReadWritePaths=__APPS_DIR__/%i __DATA_DIR__
 
 # Send stdout/stderr to systemd journald (auto-rotated)
 StandardOutput=journal

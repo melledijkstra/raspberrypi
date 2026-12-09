@@ -23,7 +23,8 @@ An idempotent, lightweight, GitHub-ready infrastructure repository for provision
 │   ├── 02-packages.sh         # Core packages (sqlite3, rclone, etc.)
 │   ├── 03-backups.sh          # Weekly SQLite -> Google Drive cron backups
 │   ├── 04-antigravity.sh      # Antigravity CLI installation
-│   └── 05-web-templates.sh    # Reusable systemd service templates
+│   ├── 05-web-templates.sh    # Reusable systemd service templates
+│   └── 06-node.sh             # Node.js LTS, Corepack/pnpm, and native build tools
 ├── templates/                 # Config files and systemd unit templates
 └── setup.sh                   # Main idempotent orchestrator
 ```
@@ -52,15 +53,15 @@ sudo ./setup.sh
 
 ## Deploying a Web App (`webapp@.service`)
 
-Place your app in `/srv/apps/<name>/` with an executable `start.sh` (using `exec` so `systemd` tracks the server process directly) and an optional `.env`:
+Place your app in `~/projects/<name>/` with an executable `start.sh` (using `exec` so `systemd` tracks the server process directly) and an optional `.env`:
 ```bash
 sudo systemctl enable --now webapp@<name>.service
 journalctl -u webapp@<name>.service -f
 ```
-Each instance is automatically sandboxed (`ProtectSystem=strict`, `NoNewPrivileges=true`) and memory-capped (`MemoryHigh=256M`, `MemoryMax=384M`) to protect the 1 GB RAM Pi 3B.
+Each instance is automatically sandboxed (`ProtectSystem=strict`, `ProtectHome=read-only`, `NoNewPrivileges=true`) and memory-capped (`MemoryHigh=256M`, `MemoryMax=384M`) to protect the 1 GB RAM Pi 3B. It receives `DATA_DIR=~/data/<name>` (overridable via `.env`) and has write access to both its project directory and `~/data`.
 
 ## Weekly SQLite Backups
 
-Any `*.db`, `*.sqlite`, or `*.sqlite3` file under `/srv/apps` is snapshotted safely using `sqlite3 .backup`, gzipped, and uploaded to Google Drive every Sunday at 03:00 AM via `/etc/cron.d/rpi-sqlite-backup`.
+Any `*.db`, `*.sqlite`, or `*.sqlite3` file under `~/data` is snapshotted safely using `sqlite3 .backup`, gzipped, and uploaded to Google Drive every Sunday at 03:00 AM via `/etc/cron.d/rpi-sqlite-backup`.
 - Test manually: `rpi-sqlite-backup --dry-run`
 - View logs: `journalctl -t rpi-sqlite-backup`

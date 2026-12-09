@@ -3,7 +3,7 @@
 # Milestone 3: Core Packages & Server Directory Layout
 # ==============================================================================
 # Installs lightweight, essential server tooling (sqlite3, rclone, cron, etc.)
-# and prepares the /srv/apps directory for your applications and databases.
+# and prepares the projects and database directories for your applications.
 # ==============================================================================
 set -euo pipefail
 
@@ -15,7 +15,10 @@ require_root
 load_env
 
 PI_USER="${PI_USER:-melle}"
-APPS_DIR="${APPS_DIR:-/srv/apps}"
+PI_HOME="$(getent passwd "${PI_USER}" | cut -d: -f6)"
+PI_HOME="${PI_HOME:-/home/${PI_USER}}"
+APPS_DIR="${APPS_DIR:-${PI_HOME}/projects}"
+DB_SEARCH_DIR="${DB_SEARCH_DIR:-${PI_HOME}/data}"
 
 log_info "=== [02-packages] Installing core packages & preparing directories ==="
 
@@ -40,20 +43,28 @@ else
   log_ok "cron.service already enabled and active"
 fi
 
-# 3. Prepare application root directory (/srv/apps) owned by PI_USER
-if [[ ! -d "${APPS_DIR}" ]]; then
-  log_info "Creating ${APPS_DIR} owned by ${PI_USER}:${PI_USER}..."
-  install -d -m 0755 -o "${PI_USER}" -g "${PI_USER}" "${APPS_DIR}"
-  log_ok "Created ${APPS_DIR}"
-else
-  current_owner="$(stat -c '%U:%G' "${APPS_DIR}")"
-  if [[ "${current_owner}" != "${PI_USER}:${PI_USER}" ]]; then
-    chown "${PI_USER}:${PI_USER}" "${APPS_DIR}"
-    log_ok "Updated ownership of ${APPS_DIR} to ${PI_USER}:${PI_USER}"
+# 3. Prepare projects and database directories owned by PI_USER
+ensure_user_dir() {
+  local dir="$1"
+  local mode="$2"
+  if [[ ! -d "${dir}" ]]; then
+    log_info "Creating ${dir} owned by ${PI_USER}:${PI_USER}..."
+    install -d -m "${mode}" -o "${PI_USER}" -g "${PI_USER}" "${dir}"
+    log_ok "Created ${dir}"
   else
-    log_ok "Directory already ready: ${APPS_DIR} (${current_owner})"
+    local current_owner
+    current_owner="$(stat -c '%U:%G' "${dir}")"
+    if [[ "${current_owner}" != "${PI_USER}:${PI_USER}" ]]; then
+      chown "${PI_USER}:${PI_USER}" "${dir}"
+      log_ok "Updated ownership of ${dir} to ${PI_USER}:${PI_USER}"
+    else
+      log_ok "Directory already ready: ${dir} (${current_owner})"
+    fi
   fi
-fi
+}
+
+ensure_user_dir "${APPS_DIR}" 0755
+ensure_user_dir "${DB_SEARCH_DIR}" 0750
 
 log_info "Installed versions:"
 printf '  sqlite3 : %s\n' "$(sqlite3 --version)"
