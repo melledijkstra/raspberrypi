@@ -2,7 +2,7 @@
 # ==============================================================================
 # Main Idempotent Setup Orchestrator for Raspberry Pi 3 Model B
 # ==============================================================================
-# Runs all numbered provisioning modules in scripts/01-*.sh .. scripts/05-*.sh
+# Runs all numbered provisioning modules in scripts/01-*.sh .. scripts/06-*.sh
 # in strict order (zram swap first!). Safe to run repeatedly.
 #
 # Usage:

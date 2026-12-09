@@ -23,7 +23,7 @@ if [[ -f "${CONFIG_FILE}" ]]; then
   source "${CONFIG_FILE}"
 fi
 
-DB_SEARCH_DIR="${DB_SEARCH_DIR:-/srv/apps}"
+DB_SEARCH_DIR="${DB_SEARCH_DIR:-${HOME}/data}"
 RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive}"
 RCLONE_DEST_DIR="${RCLONE_DEST_DIR:-raspberrypi-backups/sqlite}"
 BACKUP_STAGING_DIR="${BACKUP_STAGING_DIR:-/var/backups/sqlite}"
