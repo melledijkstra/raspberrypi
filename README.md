@@ -54,6 +54,8 @@ sudo ./setup.sh
 
 ## Deploying a Web App (`webapp@.service`)
 
+`scripts/05-web-templates.sh` installs a single systemd **template unit** at `/etc/systemd/system/webapp@.service` — you never need to create a separate `webapp@<name>.service` file per app. When you enable `webapp@<name>.service`, systemd instantiates the template automatically by substituting `%i` with `<name>` (matching `~/projects/<name>/`).
+
 Place your app in `~/projects/<name>/` with an executable `start.sh` (using `exec` so `systemd` tracks the server process directly) and an optional `.env`:
 ```bash
 sudo systemctl enable --now webapp@<name>.service
